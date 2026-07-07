@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vote</title>
+
+<style>
+body{
+    margin:0;
+    overflow:hidden;
+    background:#111;
+    font-family:Arial,sans-serif;
+}
+
+canvas{
+    position:fixed;
+    inset:0;
+}
+
+#ui{
+    position:fixed;
+    inset:0;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    color:white;
+    z-index:2;
+}
+
+button{
+    width:150px;
+    height:60px;
+    margin:10px;
+    border:none;
+    border-radius:12px;
+    font-size:24px;
+    font-weight:bold;
+    color:white;
+    cursor:pointer;
+}
+
+#yes{background:#2ecc71;}
+#no{background:#e74c3c;}
+
+button:active{
+    transform:scale(.96);
+}
+
+#result{
+    display:none;
+    text-align:center;
+    font-size:40px;
+    line-height:1.7;
+}
+
+#countdown{
+    position:fixed;
+    inset:0;
+    display:none;
+    justify-content:center;
+    align-items:center;
+    font-size:300px;
+    font-weight:bold;
+    color:red;
+    background:rgba(0,0,0,.85);
+    z-index:5;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="fireworks"></canvas>
+
+<div id="ui">
+
+<h1>Cast Your Vote</h1>
+
+<div id="buttons">
+<button id="yes" onclick="vote()">YES</button>
+<button id="no" onclick="vote()">NO</button>
+</div>
+
+<div id="result">
+<div>YES: <span id="yesVotes"></span></div>
+<div>NO: <span id="noVotes"></span></div>
+</div>
+
+</div>
+
+<div id="countdown"></div>
+
+<script>
+const canvas=document.getElementById("fireworks");
+const ctx=canvas.getContext("2d");
+
+function resize(){
+    canvas.width=innerWidth;
+    canvas.height=innerHeight;
+}
+resize();
+window.onresize=resize;
+
+const particles=[];
+
+function launchFireworks(){
+
+    for(let burst=0;burst<15;burst++){
+
+        let cx=Math.random()*canvas.width;
+        let cy=Math.random()*canvas.height*0.7;
+
+        for(let i=0;i<200;i++){
+
+            let a=Math.random()*Math.PI*2;
+            let s=Math.random()*9+2;
+
+            particles.push({
+                x:cx,
+                y:cy,
+                vx:Math.cos(a)*s,
+                vy:Math.sin(a)*s,
+                life:100,
+                color:`hsl(${Math.random()*360},100%,60%)`
+            });
+
+        }
+    }
+
+    setTimeout(startCountdown,2500);
+}
+
+function animate(){
+
+    ctx.fillStyle="rgba(0,0,0,.16)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    for(let i=particles.length-1;i>=0;i--){
+
+        let p=particles[i];
+
+        p.x+=p.vx;
+        p.y+=p.vy;
+
+        p.vx*=0.985;
+        p.vy*=0.985;
+        p.vy+=0.04;
+
+        p.life--;
+
+        ctx.fillStyle=p.color;
+        ctx.beginPath();
+        ctx.arc(p.x,p.y,3,0,Math.PI*2);
+        ctx.fill();
+
+        if(p.life<=0){
+            particles.splice(i,1);
+        }
+    }
+
+    requestAnimationFrame(animate);
+}
+
+animate();
+
+function vote(){
+
+    const yes=Math.floor(Math.random()*436);
+    const no=435-yes;
+
+    document.getElementById("yesVotes").textContent=yes;
+    document.getElementById("noVotes").textContent=no;
+
+    document.getElementById("buttons").style.display="none";
+    document.getElementById("result").style.display="block";
+
+    launchFireworks();
+}
+
+function startCountdown(){
+
+    const c=document.getElementById("countdown");
+
+    c.style.display="flex";
+
+    let n=5;
+    c.textContent=n;
+
+    const timer=setInterval(()=>{
+
+        n--;
+
+        if(n>=0){
+            c.textContent=n;
+        }
+
+        if(n<0){
+
+            clearInterval(timer);
+
+            // Attempt to close the tab/window.
+            window.close();
+
+            // If the browser blocks it, show BOOM.
+            setTimeout(()=>{
+
+                document.body.innerHTML=`
+                <div style="
+                    width:100vw;
+                    height:100vh;
+                    display:flex;
+                    justify-content:center;
+                    align-items:center;
+                    background:black;
+                    color:red;
+                    font-family:Arial,sans-serif;
+                    font-size:220px;
+                    font-weight:bold;
+                    user-select:none;
+                ">
+                    BOOM
+                </div>`;
+
+            },200);
+
+        }
+
+    },1000);
+}
+</script>
+
+</body>
+</html>
